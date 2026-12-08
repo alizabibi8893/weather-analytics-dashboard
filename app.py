@@ -9,75 +9,108 @@ st.set_page_config(
     layout="wide"
 )
 
-# CUSTOM CSS DESIGN
+# ---------- DESIGN ----------
 st.markdown("""
 <style>
 .stApp {
-    background-color: #F1F7FD;
-    color: #304B65;
+    background: #07152F;
+    color: white;
 }
-
 [data-testid="stHeader"] {
     background: transparent;
 }
-
 [data-testid="stSidebar"] {
-    background-color: #E0EEFA;
+    background: #10264D;
 }
-
-h1 {
-    color: #226B9F !important;
-    font-size: 36px !important;
-    font-weight: 800 !important;
+[data-testid="stSidebar"] * {
+    color: white !important;
 }
-
-h2, h3 {
-    color: #347FAF !important;
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
 }
-
-[data-testid="stMetric"] {
-    background-color: white;
-    padding: 23px;
-    border-radius: 17px;
-    border: 1px solid #D7E9F7;
-    box-shadow: 0 4px 12px rgba(50,100,150,0.08);
+h1, h2, h3, p, label {
+    color: white;
 }
-
-[data-testid="stMetricValue"] {
-    color: #2687C5;
-    font-weight: bold;
+.hero {
+    background:
+      linear-gradient(110deg, rgba(7,21,55,.94),
+      rgba(23,61,125,.72)),
+      linear-gradient(135deg, #18366D, #07152F);
+    border-radius: 18px;
+    padding: 30px;
+    min-height: 220px;
+    border: 1px solid #34558B;
+    color: white;
 }
-
-[data-testid="stMetricLabel"] {
-    color: #65829A;
+.hero h1 {
+    color: white !important;
+    font-size: 32px;
 }
-
+.hero p {
+    color: #DCE9FF;
+}
+.weather-panel {
+    background: linear-gradient(160deg, #102B65, #07152F);
+    border: 1px solid #34558B;
+    border-radius: 18px;
+    padding: 25px;
+    min-height: 220px;
+    text-align: center;
+    color: white;
+}
+.weather-panel h2 {
+    color: white !important;
+}
+.metric-card {
+    background: white;
+    border-radius: 15px;
+    padding: 18px;
+    color: #17345B;
+    border: 1px solid #D9E5F5;
+    min-height: 105px;
+}
+.metric-card h4 {
+    color: #63758E;
+    font-size: 14px;
+    margin: 0;
+}
+.metric-card h2 {
+    color: #1766B1 !important;
+    margin: 8px 0 0 0;
+}
+.section-title {
+    color: white;
+    font-size: 23px;
+    font-weight: 700;
+    margin-top: 24px;
+    margin-bottom: 12px;
+}
 .stButton button {
-    background-color: #328BC5;
+    background: #2568C7;
     color: white;
     border-radius: 10px;
     border: none;
 }
-
 [data-testid="stFileUploader"] {
     background: white;
-    border-radius: 13px;
+    border-radius: 12px;
     padding: 12px;
 }
-
+[data-testid="stFileUploader"] * {
+    color: #17345B !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
-
-# SIDEBAR
+# ---------- SIDEBAR ----------
 st.sidebar.markdown("# 🌤️ Weather")
 st.sidebar.markdown("### Forecast Dashboard")
 st.sidebar.markdown("---")
-
 st.sidebar.subheader("Upload Weather Data")
 
 uploaded_file = st.sidebar.file_uploader(
-    "Upload CSV File",
+    "Choose your CSV file",
     type=["csv"]
 )
 
@@ -85,60 +118,34 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("### Dashboard Sections")
 st.sidebar.write("🌡️ Temperature Analysis")
 st.sidebar.write("📈 Weather Trends")
+st.sidebar.write("📊 Data Distribution")
 st.sidebar.write("📋 Weather Records")
-
 st.sidebar.markdown("---")
-st.sidebar.caption("Weather Analytics | Python Project")
+st.sidebar.caption("Python | Pandas | Plotly | Streamlit")
 
+# ---------- READ CSV ----------
+df = None
+temp_col = None
+date_col = None
+average = highest = lowest = None
 
-# MAIN HEADER
-st.title("🌤️ Weather Forecast Dashboard")
-st.write("Monitor and analyze your daily weather readings.")
-st.markdown("---")
-
-
-# WELCOME SCREEN
-if uploaded_file is None:
-
-    st.subheader("Welcome to Weather Analytics")
-
-    st.info("Please upload your weather CSV file from the sidebar.")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.markdown("### 🌡️ Temperature")
-        st.write("Analyze daily temperature readings.")
-
-    with col2:
-        st.markdown("### 📈 Weather Trends")
-        st.write("Explore temperature changes through charts.")
-
-    with col3:
-        st.markdown("### 📊 Data Analysis")
-        st.write("Understand your weather data.")
-
-else:
-
+if uploaded_file is not None:
     try:
         df = pd.read_csv(uploaded_file)
         df.columns = df.columns.str.strip()
 
-        # FIND TEMPERATURE COLUMN
         temp_col = next(
             (c for c in df.columns if "temp" in c.lower()),
             None
         )
-
-        # FIND DATE COLUMN
         date_col = next(
             (c for c in df.columns if "date" in c.lower()),
             None
         )
 
         if temp_col is None:
-            st.error("Please include a Temperature column in your CSV.")
-
+            st.error("CSV file must contain a Temperature column.")
+            df = None
         else:
             df[temp_col] = pd.to_numeric(
                 df[temp_col], errors="coerce"
@@ -147,130 +154,161 @@ else:
 
             if df.empty:
                 st.error("No valid temperature readings found.")
-
+                df = None
             else:
                 average = df[temp_col].mean()
                 highest = df[temp_col].max()
                 lowest = df[temp_col].min()
 
-                # WEATHER OVERVIEW
-                st.subheader("☀️ Weather Overview")
-
-                c1, c2, c3, c4 = st.columns(4)
-
-                c1.metric("🌡️ Average", f"{average:.1f} °C")
-                c2.metric("🔥 Highest", f"{highest:.1f} °C")
-                c3.metric("❄️ Lowest", f"{lowest:.1f} °C")
-                c4.metric("📅 Readings", len(df))
-
-                st.markdown("---")
-
-                # PREPARE CHART DATA
-                st.subheader("📈 Temperature Trends")
-
-                if date_col:
-                    df[date_col] = pd.to_datetime(
-                        df[date_col], errors="coerce"
-                    )
-                    chart_df = df.dropna(subset=[date_col]).sort_values(
-                        date_col
-                    )
-                    x_axis = date_col
-                else:
-                    chart_df = df.copy()
-                    chart_df["Reading"] = range(1, len(df) + 1)
-                    x_axis = "Reading"
-
-                if not chart_df.empty:
-
-                    fig = px.line(
-                        chart_df,
-                        x=x_axis,
-                        y=temp_col,
-                        markers=True,
-                        title="Daily Temperature Changes"
-                    )
-
-                    fig.update_traces(
-                        line=dict(color="#318BC5", width=3),
-                        marker=dict(size=8)
-                    )
-
-                    fig.update_layout(
-                        plot_bgcolor="white",
-                        paper_bgcolor="white",
-                        font_color="#41647D",
-                        title_font_color="#2476AA",
-                        xaxis_title="Date / Reading",
-                        yaxis_title="Temperature (°C)"
-                    )
-
-                    st.plotly_chart(
-                        fig,
-                        use_container_width=True
-                    )
-
-                # DISTRIBUTION
-                st.subheader("📊 Temperature Distribution")
-
-                hist = px.histogram(
-                    df,
-                    x=temp_col,
-                    nbins=12,
-                    color_discrete_sequence=["#66AFE0"],
-                    title="Temperature Distribution"
-                )
-
-                hist.update_layout(
-                    plot_bgcolor="white",
-                    paper_bgcolor="white",
-                    font_color="#41647D"
-                )
-
-                st.plotly_chart(
-                    hist,
-                    use_container_width=True
-                )
-
-                # SUMMARY
-                st.markdown("---")
-                st.subheader("📝 Weather Analysis Summary")
-
-                st.write(
-                    f"Average temperature: {average:.2f} °C"
-                )
-                st.write(
-                    f"Highest temperature: {highest:.2f} °C"
-                )
-                st.write(
-                    f"Lowest temperature: {lowest:.2f} °C"
-                )
-
-                # DATA TABLE
-                st.markdown("---")
-                st.subheader("📋 Weather Data Records")
-
-                st.dataframe(
-                    df,
-                    use_container_width=True
-                )
-
-                # DOWNLOAD RESULTS
-                csv_data = df.to_csv(index=False).encode("utf-8")
-
-                st.download_button(
-                    "⬇️ Download Weather Data",
-                    data=csv_data,
-                    file_name="weather_analysis.csv",
-                    mime="text/csv"
-                )
-
-                st.success("Weather analysis completed successfully!")
-
     except Exception as e:
-        st.error(f"Unable to process CSV: {e}")
+        st.error(f"Could not read CSV: {e}")
+        df = None
 
+# ---------- MAIN HEADER ----------
+left, right = st.columns([2.2, 1])
 
-# FOOTER
+with left:
+    st.markdown("""
+    <div class="hero">
+      <p>WEATHER ANALYTICS</p>
+      <h1>🌤️ Weather Forecast Dashboard</h1>
+      <h3>Welcome to your Weather Station</h3>
+      <p>Monitor and analyze your daily weather readings.</p>
+      <p>Temperature • Trends • Data Analysis</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+with right:
+    if df is not None:
+        panel_temp = f"{average:.1f}°C"
+        panel_text = "Average Temperature"
+    else:
+        panel_temp = "--°C"
+        panel_text = "Upload CSV to begin"
+
+    st.markdown(f"""
+    <div class="weather-panel">
+      <div style="font-size:38px;">🌦️</div>
+      <h2>{panel_temp}</h2>
+      <p>{panel_text}</p>
+      <hr style="border-color:#34558B;">
+      <p>WEATHER FORECAST</p>
+      <p>CSV DATA ANALYSIS</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+# ---------- OVERVIEW ----------
+st.markdown('<div class="section-title">☀️ Weather Overview</div>',
+            unsafe_allow_html=True)
+
+if df is not None:
+    m1, m2, m3, m4 = st.columns(4)
+
+    metrics = [
+        ("🌡️ Average", f"{average:.1f} °C"),
+        ("🔥 Highest", f"{highest:.1f} °C"),
+        ("❄️ Lowest", f"{lowest:.1f} °C"),
+        ("📅 Readings", str(len(df)))
+    ]
+
+    for col, (label, value) in zip([m1, m2, m3, m4], metrics):
+        with col:
+            st.markdown(f"""
+            <div class="metric-card">
+              <h4>{label}</h4>
+              <h2>{value}</h2>
+            </div>
+            """, unsafe_allow_html=True)
+else:
+    st.info("Upload your weather CSV file from the left sidebar to see your analysis.")
+
+# ---------- CHARTS ----------
+if df is not None:
+    st.markdown('<div class="section-title">📈 Temperature Trends</div>',
+                unsafe_allow_html=True)
+
+    chart_df = df.copy()
+
+    if date_col:
+        chart_df[date_col] = pd.to_datetime(
+            chart_df[date_col], errors="coerce"
+        )
+        chart_df = chart_df.dropna(subset=[date_col]).sort_values(date_col)
+        x_axis = date_col
+    else:
+        chart_df["Reading"] = range(1, len(chart_df) + 1)
+        x_axis = "Reading"
+
+    if not chart_df.empty:
+        fig = px.line(
+            chart_df,
+            x=x_axis,
+            y=temp_col,
+            markers=True,
+            title="Daily Temperature"
+        )
+        fig.update_traces(
+            line=dict(color="#246BC1", width=3),
+            marker=dict(size=8)
+        )
+        fig.update_layout(
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+            font_color="#17345B",
+            title_font_color="#17345B",
+            margin=dict(l=20, r=20, t=50, b=20)
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+    chart_left, chart_right = st.columns(2)
+
+    with chart_left:
+        st.markdown('<div class="section-title">📊 Temperature Distribution</div>',
+                    unsafe_allow_html=True)
+        hist = px.histogram(
+            df,
+            x=temp_col,
+            nbins=12,
+            color_discrete_sequence=["#397CC8"],
+            title="Temperature Distribution"
+        )
+        hist.update_layout(
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+            font_color="#17345B",
+            title_font_color="#17345B"
+        )
+        st.plotly_chart(hist, use_container_width=True)
+
+    with chart_right:
+        st.markdown('<div class="section-title">📝 Analysis Summary</div>',
+                    unsafe_allow_html=True)
+        st.markdown(f"""
+        <div class="metric-card">
+          <h4>Average Temperature</h4>
+          <h2>{average:.2f} °C</h2>
+          <hr>
+          <h4>Highest Temperature</h4>
+          <h2>{highest:.2f} °C</h2>
+          <hr>
+          <h4>Lowest Temperature</h4>
+          <h2>{lowest:.2f} °C</h2>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown('<div class="section-title">📋 Weather Data Records</div>',
+                unsafe_allow_html=True)
+    st.dataframe(df, use_container_width=True)
+
+    csv_data = df.to_csv(index=False).encode("utf-8")
+    st.download_button(
+        "⬇️ Download Weather Analysis",
+        data=csv_data,
+        file_name="weather_analysis.csv",
+        mime="text/csv"
+    )
+
+    st.success("Weather analysis completed successfully!")
+
 st.markdown("---")
-st.caption("Weather Analytics Dashboard | Built with Python, Pandas, Plotly & Streamlit")
+st.caption("Weather Forecast Dashboard | Built with Python, Pandas, Plotly & Streamlit")
